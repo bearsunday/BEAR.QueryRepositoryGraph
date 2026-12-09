@@ -13,11 +13,8 @@ use function str_starts_with;
 use function strtolower;
 
 /**
- * Stored resources that embed, directly or through what they embed, a resource declaring `private` or `no-store`
- *
- * #[Cacheable] and #[CacheableResponse] on the class store what the resource's onGet() embeds with its response, as
- * bear/query-repository's CacheableClassMatcher reads them; #[DonutCache], and #[CacheableResponse] on onGet(), render
- * what they embed on every request, so they are not warned.
+ * Resources stored with what they embed (#[Cacheable] or #[CacheableResponse] on the class) that reach a `private` or
+ * `no-store` resource; #[DonutCache] and #[CacheableResponse] on onGet() render what they embed on every request
  *
  * @psalm-import-type Node from GraphBuilder
  * @psalm-import-type EmbedTarget from GraphBuilder
