@@ -267,7 +267,7 @@ USAGE;
             ));
         }
 
-        $warnings = [...(new DependsOnWarnings())($classes, $graph['nodes']), ...(new PrivateEmbedWarnings($this->declarations))($graph['nodes'])];
+        $warnings = (new Warnings($this->declarations))($classes, $graph['nodes']);
         foreach ($warnings as $warning) {
             fwrite($stderr, json_encode($warning, self::JSON) . "\n");
         }

@@ -1124,14 +1124,18 @@ class QrGraphTest extends TestCase
             $warnings[] = $line;
         }
 
-        // Not warned: donut renders its embed on every request, plain is not stored, and shared declares neither directive
+        // Not warned: donut and method-response render their embed on every request, plain is not stored, post-only embeds in a
+        // write method, and shared declares neither directive. loop reaches secret once through its cycle.
         $this->assertSame([
             ['warning' => 'stored-private-embed', 'resource' => 'page://self/account', 'source' => 'tests/Fixture/PrivateEmbed/Attribute/AccountPage.php:9', 'child' => 'app://self/user'],
+            ['warning' => 'stored-private-embed', 'resource' => 'page://self/donut-response', 'source' => 'tests/Fixture/PrivateEmbed/Resource/Page/DonutResponse.php:15', 'child' => 'app://self/user'],
+            ['warning' => 'stored-private-embed', 'resource' => 'page://self/loop', 'source' => 'tests/Fixture/PrivateEmbed/Resource/Page/Loop.php:13', 'child' => 'app://self/secret'],
             ['warning' => 'stored-private-embed', 'resource' => 'page://self/response', 'source' => 'tests/Fixture/PrivateEmbed/Resource/Page/Response.php:13', 'child' => 'app://self/user'],
             ['warning' => 'stored-private-embed', 'resource' => 'page://self/stored', 'source' => 'tests/Fixture/PrivateEmbed/Resource/Page/Stored.php:15', 'child' => 'app://self/user'],
             ['warning' => 'stored-private-embed', 'resource' => 'page://self/stored', 'source' => 'tests/Fixture/PrivateEmbed/Resource/Page/Stored.php:15', 'child' => 'app://self/secret'],
         ], $warnings);
-        $this->assertStringContainsString('app://self/secret declares private, max-age=60 (embedded through app://self/wrap)', $messages[3]);
+        $this->assertStringContainsString('(embedded through app://self/loop-a, app://self/loop-b)', $messages[2]);
+        $this->assertStringContainsString('app://self/secret declares private, max-age=60 (embedded through app://self/wrap)', $messages[5]);
     }
 
     public function testHtmlListsTheStoredPrivateEmbedsInTheirOwnGroup(): void
@@ -1139,6 +1143,8 @@ class QrGraphTest extends TestCase
         $html = self::warningsPage(self::PRIVATE_EMBED);
         $this->assertSame([
             'page://self/account stored-private-embed app://self/user',
+            'page://self/donut-response stored-private-embed app://self/user',
+            'page://self/loop stored-private-embed app://self/secret',
             'page://self/response stored-private-embed app://self/user',
             'page://self/stored stored-private-embed app://self/user',
             'page://self/stored stored-private-embed app://self/secret',
@@ -1379,9 +1385,7 @@ class QrGraphTest extends TestCase
         $echo = [PHP_BINARY, '-r', 'echo "<svg>", htmlspecialchars(stream_get_contents(STDIN)), "</svg>";'];
         $declarations = new NodeDeclarations();
 
-        $warnings = [...(new DependsOnWarnings())($classes, $nodes), ...(new PrivateEmbedWarnings($declarations))($nodes)];
-
-        return (new HtmlRenderer($declarations, $echo))($nodes, $warnings, $editor);
+        return (new HtmlRenderer($declarations, $echo))($nodes, (new Warnings($declarations))($classes, $nodes), $editor);
     }
 
     /** @return list<Node> */

@@ -274,18 +274,20 @@ time; PHPStan and Psalm report it.
 
 ## Warnings on a stored resource that embeds a private one
 
-Every command also writes one line on stderr when a resource declaring `#[Cacheable]` or `#[CacheableResponse]`
-embeds, directly or through what it embeds, a resource whose `#[HttpCache]` or `#[NoHttpCache]` declares `private` or
-`no-store`, without changing the exit code:
+Every command also writes one line on stderr when a resource declaring `#[Cacheable]` or `#[CacheableResponse]` on the
+class embeds, directly or through what it embeds, a resource whose `#[HttpCache]` or `#[NoHttpCache]` declares
+`private` or `no-store`, without changing the exit code:
 
 ```json
 {"warning":"stored-private-embed","resource":"page://self/top","source":"src/Resource/Page/Top.php:15","child":"app://self/cart","message":"It is stored with what it embeds, and app://self/cart declares private, no-store, no-cache, must-revalidate: one visitor's response would be served to the next. ..."}
 ```
 
 The stored entry keeps the embedded response with its own, and bear/query-repository does not carry the child's
-`private` or `no-store` to it, so a hit answers the next visitor with the first one's child. `source` is the `#[Embed]`
-or layout of the stored resource where the path starts. A `#[DonutCache]` page is not warned: it renders what it embeds
-on every request.
+`private` or `no-store` to it, so a hit answers the next visitor with the first one's child. Only what a GET renders is
+followed: the layout's parts and the `onGet()` embeds, not a write method's. `source` is the method carrying the
+`#[Embed]`, or the layout, where the path starts. A resource declaring only `#[DonutCache]`, or `#[CacheableResponse]`
+on `onGet()`, is not warned: both render what they embed on every request. One that declares `#[DonutCache]` and
+`#[CacheableResponse]` on the class is warned, as its page is stored.
 
 ## What the graph does not know
 

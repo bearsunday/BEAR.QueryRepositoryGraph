@@ -4,19 +4,20 @@ declare(strict_types=1);
 
 namespace BEAR\QueryRepositoryGraph;
 
-use function array_diff;
 use function array_map;
 use function array_shift;
 use function implode;
 use function sprintf;
 use function str_contains;
+use function str_starts_with;
 use function strtolower;
 
 /**
  * Stored resources that embed, directly or through what they embed, a resource declaring `private` or `no-store`
  *
- * #[Cacheable] and #[CacheableResponse] store the responses a resource embeds with its own; a #[DonutCache] page
- * renders what it embeds on every request, so it is not warned.
+ * #[Cacheable] and #[CacheableResponse] on the class store what the resource's onGet() embeds with its response, as
+ * bear/query-repository's CacheableClassMatcher reads them; #[DonutCache], and #[CacheableResponse] on onGet(), render
+ * what they embed on every request, so they are not warned.
  *
  * @psalm-import-type Node from GraphBuilder
  * @psalm-import-type EmbedTarget from GraphBuilder
@@ -25,8 +26,6 @@ use function strtolower;
 final class PrivateEmbedWarnings
 {
     public const WARNING = 'stored-private-embed';
-
-    private const DONUT_CACHE = 'donut cache';
 
     private readonly UriConverter $converter;
 
@@ -52,7 +51,7 @@ final class PrivateEmbedWarnings
 
         $warnings = [];
         foreach ($nodes as $node) {
-            if (array_diff($this->declarations->caches($node), [self::DONUT_CACHE]) === []) {
+            if (! isset($node['cacheable']) && ! isset($node['cacheableResponse'])) {
                 continue;
             }
 
@@ -111,9 +110,11 @@ final class PrivateEmbedWarnings
     }
 
     /**
+     * What a GET renders: the layout's parts and the onGet() embeds; what a write method embeds is not in the stored response
+     *
      * @param Node $node
      *
-     * @return list<array{EmbedTarget, string}> each embed and the file:line declaring it
+     * @return list<array{EmbedTarget, string}> each embed and the file:line of the method or layout declaring it
      */
     private function embeds(array $node): array
     {
@@ -122,7 +123,11 @@ final class PrivateEmbedWarnings
             $embeds[] = [$embed, $node['layout']['source'] ?? $node['source']];
         }
 
-        foreach ($node['methods'] ?? [] as $method) {
+        foreach ($node['methods'] ?? [] as $name => $method) {
+            if (! str_starts_with($name, 'onGet')) {
+                continue;
+            }
+
             foreach ($method['embed'] ?? [] as $embed) {
                 $embeds[] = [$embed, $method['source']];
             }
