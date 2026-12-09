@@ -62,13 +62,13 @@ final class HtmlRenderer
     }
 
     /**
-     * @param list<Node>    $nodes     the whole graph: what is reached is computed on it, not only on what is drawn
-     * @param list<Warning> $dependsOn listed with the other warnings
-     * @param string|null   $editor    a key of HtmlWarnings::EDITORS to link each `file:line` to; null for text
+     * @param list<Node>    $nodes    the whole graph: what is reached is computed on it, not only on what is drawn
+     * @param list<Warning> $warnings listed with the other findings
+     * @param string|null   $editor   a key of HtmlWarnings::EDITORS to link each `file:line` to; null for text
      *
      * @throws RuntimeException when the dot command cannot run or fails.
      */
-    public function __invoke(array $nodes, array $dependsOn, string|null $editor = null): string
+    public function __invoke(array $nodes, array $warnings, string|null $editor = null): string
     {
         $dot = new DotRenderer($this->declarations);
         $drawn = $dot->cachedUris($nodes);
@@ -83,7 +83,7 @@ final class HtmlRenderer
 
         return strtr(self::PAGE, [
             '{{svg}}' => $drawn === [] ? self::NOTHING_CACHED : $this->picture($dot, $table, $nodes),
-            '{{warnings}}' => (new HtmlWarnings($nodes, $drawn, $this->declarations, $editor))($dependsOn),
+            '{{warnings}}' => (new HtmlWarnings($nodes, $drawn, $this->declarations, $editor))($warnings),
             '{{json}}' => $json,
         ] + $layout);
     }

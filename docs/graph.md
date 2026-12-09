@@ -160,6 +160,8 @@ the `#[Embed]`, `#[DependsOn]`, `#[Refresh]` and `#[Purge]` declarations.
 - No such resource — a URI an `#[Embed]`, `#[DependsOn]`, `#[Refresh]`, `#[Purge]` or a layout names that no scanned
   resource serves: this application's (`self`) first, then other applications', which the scan cannot see.
 - `#[DependsOn]` warnings — the [warnings](#warnings-on-dependson) every command writes on stderr.
+- Stored with a private embed — the [warnings](#warnings-on-a-stored-resource-that-embeds-a-private-one) every
+  command writes on stderr.
 
 After the Warnings section, a collapsed Not drawn first lists, under Depends on, but not cached, each resource declaring
 `#[DependsOn]` that is neither cached nor embedded, directly or not, by a cached resource. This is not a warning: the
@@ -269,6 +271,21 @@ This one purges more than it should:
 A template variable that is not an `onGet()` parameter and one bound by `#[ResourceParam]` are not reported: they fail
 the first GET with `DependsOnNotExpandable`. A declaration on the resource class is not read, by the graph or at run
 time; PHPStan and Psalm report it.
+
+## Warnings on a stored resource that embeds a private one
+
+Every command also writes one line on stderr when a resource declaring `#[Cacheable]` or `#[CacheableResponse]`
+embeds, directly or through what it embeds, a resource whose `#[HttpCache]` or `#[NoHttpCache]` declares `private` or
+`no-store`, without changing the exit code:
+
+```json
+{"warning":"stored-private-embed","resource":"page://self/top","source":"src/Resource/Page/Top.php:15","child":"app://self/cart","message":"It is stored with what it embeds, and app://self/cart declares private, no-store, no-cache, must-revalidate: one visitor's response would be served to the next. ..."}
+```
+
+The stored entry keeps the embedded response with its own, and bear/query-repository does not carry the child's
+`private` or `no-store` to it, so a hit answers the next visitor with the first one's child. `source` is the `#[Embed]`
+or layout of the stored resource where the path starts. A `#[DonutCache]` page is not warned: it renders what it embeds
+on every request.
 
 ## What the graph does not know
 
