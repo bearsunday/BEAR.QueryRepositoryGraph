@@ -37,7 +37,7 @@ use const PHP_URL_QUERY;
  *
  * @psalm-import-type Node from GraphBuilder
  * @psalm-import-type Target from GraphBuilder
- * @psalm-type Warning = array{warning: string, resource: string, source: string, dependsOn?: string, message: string}
+ * @psalm-type Warning = array{warning: string, resource: string, source: string, dependsOn?: string, child?: string, message: string}
  * @psalm-type Purged = array{uri: string, keys: list<string>}
  */
 final class DependsOnWarnings

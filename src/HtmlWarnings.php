@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace BEAR\QueryRepositoryGraph;
 
 use function array_column;
+use function array_filter;
 use function array_keys;
 use function array_map;
 use function array_pop;
@@ -67,13 +68,16 @@ final class HtmlWarnings
         }
     }
 
-    /** @param list<Warning> $dependsOn */
-    public function __invoke(array $dependsOn): string
+    /** @param list<Warning> $warnings */
+    public function __invoke(array $warnings): string
     {
+        $privateEmbed = array_values(array_filter($warnings, static fn (array $warning): bool => $warning['warning'] === PrivateEmbedWarnings::WARNING));
+        $dependsOn = array_values(array_filter($warnings, static fn (array $warning): bool => $warning['warning'] !== PrivateEmbedWarnings::WARNING));
         $groups = [
             ['invalidates-no-cache', 'Invalidates no cache', 'Invalidating what a #[Purge] or #[Refresh] names reaches no cached resource.', $this->idleTargets()],
             ['no-such-resource', 'No such resource', 'A declaration names a URI no scanned resource serves: in this application a typo or a removed resource, in another one possibly fine.', $this->unknown()],
             ['depends-on', '#[DependsOn] warnings', 'Every command also writes these on stderr.', array_map($this->dependsOnItem(...), $dependsOn)],
+            [PrivateEmbedWarnings::WARNING, 'Stored with a private embed', 'A stored resource embeds, directly or not, a resource that declares private or no-store, and stores its response. Every command also writes these on stderr.', array_map($this->privateEmbedItem(...), $privateEmbed)],
         ];
         $html = '';
         $count = 0;
@@ -232,6 +236,22 @@ final class HtmlWarnings
             . '<div class="message">' . $this->escape($warning['message']) . '</div>';
 
         return [$html, [$warning['resource']]];
+    }
+
+    /**
+     * @param Warning $warning
+     *
+     * @return Item
+     */
+    private function privateEmbedItem(array $warning): array
+    {
+        $child = $warning['child'] ?? null;
+        $html = $this->uri($warning['resource']) . ' ' . $this->code($warning['warning'])
+            . ($child === null ? '' : ' ' . $this->uri($child))
+            . ' ' . $this->source($warning['source'])
+            . '<div class="message">' . $this->escape($warning['message']) . '</div>';
+
+        return [$html, $child === null ? [$warning['resource']] : [$warning['resource'], $child]];
     }
 
     /** @param array<string, true> $warned the URIs the warnings list */

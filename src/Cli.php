@@ -241,7 +241,7 @@ USAGE;
     }
 
     /**
-     * Scans the directory, writing the skipped files and the #[DependsOn] warnings on stderr
+     * Scans the directory, writing the skipped files and the warnings on stderr
      *
      * @param resource $stderr
      *
@@ -267,7 +267,7 @@ USAGE;
             ));
         }
 
-        $warnings = (new DependsOnWarnings())($classes, $graph['nodes']);
+        $warnings = (new Warnings($this->declarations))($classes, $graph['nodes']);
         foreach ($warnings as $warning) {
             fwrite($stderr, json_encode($warning, self::JSON) . "\n");
         }
