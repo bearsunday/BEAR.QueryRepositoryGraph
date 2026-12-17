@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented in this file.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-17
 
 ### Changed
 
@@ -39,4 +39,5 @@ Requires PHP 8.2, bear/query-repository 1.20.2 and bear/resource 1.34.2 or later
 - `observe <session…>`: the semantic log of BEAR.QueryRepository 1.19+ against the declarations; `--fail-on=untagged-material` fails CI on a read child that carries no tag.
 - `#[DependsOn]` declarations that leave a resource stale after a write (unknown resource, never invalidated, tag mismatch, bound parameter), or that purge more than needed (a default body), are reported on stderr.
 
+[0.2.0]: https://github.com/bearsunday/BEAR.QueryRepositoryGraph/releases/tag/0.2.0
 [0.1.0]: https://github.com/bearsunday/BEAR.QueryRepositoryGraph/releases/tag/0.1.0
